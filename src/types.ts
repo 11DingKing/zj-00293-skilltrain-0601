@@ -57,3 +57,37 @@ export interface CompletionRecord {
   has_certificate: boolean;
   graduation_destination: GraduationDestination | null;
 }
+
+export interface CourseReview {
+  id: number;
+  enrollment_id: number;
+  batch_id: number;
+  course_id: number;
+  student_id: string;
+  student_name: string;
+  teaching_quality: number;
+  content_practicality: number;
+  gain_level: number;
+  overall_score: number;
+  comment: string;
+  created_at: string;
+}
+
+export interface ReviewStats {
+  review_count: number;
+  avg_teaching_quality: number | null;
+  avg_content_practicality: number | null;
+  avg_gain_level: number | null;
+  avg_overall_score: number | null;
+}
+
+export interface CourseReputation {
+  review_count: number;
+  avg_overall_score: number | null;
+  avg_teaching_quality: number | null;
+  avg_content_practicality: number | null;
+  avg_gain_level: number | null;
+  low_score_flag: boolean;
+  consecutive_low_batches: number;
+  suggest_suspend: boolean;
+}

@@ -1,4 +1,5 @@
 import db, { initDb } from "./db";
+import { calcOverallScore } from "./routes/reviews";
 
 export function seed(): void {
   console.log("🌱 开始初始化示例数据...\n");
@@ -312,6 +313,93 @@ export function seed(): void {
   console.log(`   课程: ${courseIds.length} 门`);
   console.log(`   批次: ${batchIds.length} 个`);
   console.log(`   新增报名: ${totalEnrollments} 条`);
+
+  const insertReview = db.prepare(
+    `INSERT OR IGNORE INTO course_reviews
+     (enrollment_id, batch_id, course_id, student_id, student_name,
+      teaching_quality, content_practicality, gain_level, overall_score, comment, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+
+  const reviewComments = [
+    "老师讲得很清楚，收获很大！",
+    "内容很实用，能直接用到工作中。",
+    "课程安排合理，节奏刚好。",
+    "实践项目很有挑战性，学到很多。",
+    "希望能有更多进阶内容。",
+    "整体不错，推荐给同学。",
+    "教学质量很高，答疑也很及时。",
+    "内容偏基础，适合入门。",
+    "收获满满，期待下期课程。",
+    "老师经验丰富，案例很生动。",
+  ];
+
+  let totalReviews = 0;
+  batchEnrollCounts.forEach(([batchId, count], batchIdx) => {
+    const batchStatus = (batches[batchIdx] as any)[7];
+    const courseId = (batches[batchIdx] as any)[0];
+    if (batchStatus !== "completed") return;
+
+    const enrollments = db
+      .prepare(
+        "SELECT * FROM enrollments WHERE batch_id = ? AND status = 'enrolled' ORDER BY id ASC",
+      )
+      .all(batchId) as any[];
+
+    const reviewRate = 0.7 + Math.random() * 0.25;
+    const baseScore = 3.5 + Math.random() * 1.2;
+
+    enrollments.forEach((enrollment, idx) => {
+      if (Math.random() > reviewRate) return;
+
+      const scoreVariance = (Math.random() - 0.5) * 1.5;
+      const tq = Math.max(
+        1,
+        Math.min(5, Math.round(baseScore + scoreVariance)),
+      );
+      const cp = Math.max(
+        1,
+        Math.min(5, Math.round(baseScore + (Math.random() - 0.5) * 1.2)),
+      );
+      const gl = Math.max(
+        1,
+        Math.min(5, Math.round(baseScore + (Math.random() - 0.5) * 1.3)),
+      );
+
+      const overall = calcOverallScore(tq, cp, gl);
+      const comment =
+        reviewComments[Math.floor(Math.random() * reviewComments.length)];
+      const reviewDate = `2025-12-${20 + Math.floor(Math.random() * 10)}`;
+
+      const info = insertReview.run(
+        enrollment.id,
+        batchId,
+        courseId,
+        enrollment.student_id,
+        enrollment.student_name,
+        tq,
+        cp,
+        gl,
+        overall,
+        comment,
+        reviewDate,
+      );
+      if (info.changes > 0) totalReviews++;
+    });
+
+    const courseName =
+      (
+        courses.find(
+          (c) => (c as any)[0] === (batches[batchIdx] as any)[0],
+        ) as any
+      )?.[0] || "";
+    console.log(
+      `  ✓ 批次 ${(batches[batchIdx] as any)[1]} (${courseName}): 生成 ${totalReviews} 条评价`,
+    );
+    totalReviews = 0;
+  });
+
+  console.log(`   评价: 已生成历史评价数据`);
 }
 
 if (require.main === module) {

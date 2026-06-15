@@ -14,12 +14,18 @@ router.get("/directions", (_req: Request, res: Response) => {
       d.description,
       COUNT(DISTINCT e.id) as total_students,
       COUNT(DISTINCT CASE WHEN cr.completed_at IS NOT NULL THEN e.id END) as completed_students,
-      COUNT(DISTINCT CASE WHEN cr.has_certificate = 1 THEN e.id END) as certified_students
+      COUNT(DISTINCT CASE WHEN cr.has_certificate = 1 THEN e.id END) as certified_students,
+      COUNT(DISTINCT rv.id) as review_count,
+      AVG(rv.teaching_quality) as avg_teaching_quality,
+      AVG(rv.content_practicality) as avg_content_practicality,
+      AVG(rv.gain_level) as avg_gain_level,
+      AVG(rv.overall_score) as avg_satisfaction_score
     FROM ability_directions d
     LEFT JOIN courses c ON c.direction_id = d.id
     LEFT JOIN course_batches b ON b.course_id = c.id
     LEFT JOIN enrollments e ON e.batch_id = b.id AND e.status = 'enrolled'
     LEFT JOIN completion_records cr ON cr.enrollment_id = e.id
+    LEFT JOIN course_reviews rv ON rv.enrollment_id = e.id
     GROUP BY d.id
     ORDER BY d.id ASC
   `,
@@ -40,6 +46,17 @@ router.get("/directions", (_req: Request, res: Response) => {
         r.completed_students > 0
           ? +(r.certified_students / r.completed_students).toFixed(4)
           : 0,
+      review_count: r.review_count,
+      avg_teaching_quality: r.avg_teaching_quality
+        ? +r.avg_teaching_quality.toFixed(2)
+        : null,
+      avg_content_practicality: r.avg_content_practicality
+        ? +r.avg_content_practicality.toFixed(2)
+        : null,
+      avg_gain_level: r.avg_gain_level ? +r.avg_gain_level.toFixed(2) : null,
+      avg_satisfaction_score: r.avg_satisfaction_score
+        ? +r.avg_satisfaction_score.toFixed(2)
+        : null,
     }));
 
   const total = {
@@ -52,6 +69,7 @@ router.get("/directions", (_req: Request, res: Response) => {
       (s: number, r: any) => s + r.certified_students,
       0,
     ),
+    review_count: rows.reduce((s: number, r: any) => s + r.review_count, 0),
   };
 
   success(res, { directions: rows, summary: total });
@@ -74,11 +92,17 @@ router.get("/batches", (req: Request, res: Response) => {
       b.enrollment_limit,
       b.actual_attendance,
       b.status,
-      COUNT(e.id) as enrolled_count
+      COUNT(e.id) as enrolled_count,
+      COUNT(rv.id) as review_count,
+      AVG(rv.teaching_quality) as avg_teaching_quality,
+      AVG(rv.content_practicality) as avg_content_practicality,
+      AVG(rv.gain_level) as avg_gain_level,
+      AVG(rv.overall_score) as avg_overall_score
     FROM course_batches b
     JOIN courses c ON c.id = b.course_id
     JOIN ability_directions d ON d.id = c.direction_id
     LEFT JOIN enrollments e ON e.batch_id = b.id AND e.status = 'enrolled'
+    LEFT JOIN course_reviews rv ON rv.batch_id = b.id
     WHERE 1=1
   `;
   const params: any[] = [];
@@ -117,6 +141,17 @@ router.get("/batches", (req: Request, res: Response) => {
         r.enrolled_count > 0 && r.actual_attendance !== null
           ? +(r.actual_attendance / r.enrolled_count).toFixed(4)
           : null,
+      review_count: r.review_count,
+      avg_teaching_quality: r.avg_teaching_quality
+        ? +r.avg_teaching_quality.toFixed(2)
+        : null,
+      avg_content_practicality: r.avg_content_practicality
+        ? +r.avg_content_practicality.toFixed(2)
+        : null,
+      avg_gain_level: r.avg_gain_level ? +r.avg_gain_level.toFixed(2) : null,
+      avg_overall_score: r.avg_overall_score
+        ? +r.avg_overall_score.toFixed(2)
+        : null,
     }));
 
   success(res, rows);
@@ -147,6 +182,12 @@ router.get("/overview", (_req: Request, res: Response) => {
       "SELECT COUNT(*) as cnt FROM completion_records WHERE has_certificate = 1",
     )
     .get() as any;
+  const reviews = db
+    .prepare("SELECT COUNT(*) as cnt FROM course_reviews")
+    .get() as any;
+  const avgSatisfaction = db
+    .prepare("SELECT AVG(overall_score) as avg FROM course_reviews")
+    .get() as any;
 
   success(res, {
     direction_count: directions.cnt,
@@ -155,10 +196,14 @@ router.get("/overview", (_req: Request, res: Response) => {
     total_enrolled_students: students.cnt,
     total_completed_students: completed.cnt,
     total_certified_students: certified.cnt,
+    total_reviews: reviews.cnt,
     overall_completion_rate:
       students.cnt > 0 ? +(completed.cnt / students.cnt).toFixed(4) : 0,
     overall_certification_rate:
       completed.cnt > 0 ? +(certified.cnt / completed.cnt).toFixed(4) : 0,
+    overall_satisfaction_score: avgSatisfaction.avg
+      ? +avgSatisfaction.avg.toFixed(2)
+      : null,
   });
 });
 

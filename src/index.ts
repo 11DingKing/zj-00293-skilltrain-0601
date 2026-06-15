@@ -7,6 +7,7 @@ import batchesRouter from "./routes/batches";
 import enrollmentsRouter from "./routes/enrollments";
 import completionsRouter from "./routes/completions";
 import statsRouter from "./routes/stats";
+import reviewsRouter from "./routes/reviews";
 
 initDb();
 seed();
@@ -27,6 +28,7 @@ app.get("/", (_req, res) => {
       batches: "/api/batches",
       enrollments: "/api/enrollments",
       completions: "/api/completions",
+      reviews: "/api/reviews",
       stats: "/api/stats",
     },
   });
@@ -37,6 +39,7 @@ app.use("/api/courses", coursesRouter);
 app.use("/api/batches", batchesRouter);
 app.use("/api/enrollments", enrollmentsRouter);
 app.use("/api/completions", completionsRouter);
+app.use("/api/reviews", reviewsRouter);
 app.use("/api/stats", statsRouter);
 
 app.listen(PORT, () => {

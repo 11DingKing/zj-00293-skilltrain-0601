@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import db from "../db";
 import { success, fail } from "../utils";
 import type { BatchStatus } from "../types";
+import { getBatchReviewStats } from "./reviews";
 
 const router = Router();
 
@@ -58,6 +59,7 @@ router.get("/", (req: Request, res: Response) => {
     .map((b: any) => ({
       ...b,
       enrolled_count: getEnrolledCount(b.id),
+      review_stats: getBatchReviewStats(b.id),
     }));
   success(res, rows);
 });
@@ -70,6 +72,7 @@ router.get("/:id", (req: Request, res: Response) => {
   const result = {
     ...(row as any),
     enrolled_count: getEnrolledCount((row as any).id),
+    review_stats: getBatchReviewStats((row as any).id),
   };
   success(res, result);
 });
@@ -144,7 +147,11 @@ router.put("/:id", (req: Request, res: Response) => {
     .get(req.params.id);
   success(
     res,
-    { ...(row as any), enrolled_count: getEnrolledCount((row as any).id) },
+    {
+      ...(row as any),
+      enrolled_count: getEnrolledCount((row as any).id),
+      review_stats: getBatchReviewStats((row as any).id),
+    },
     "更新成功",
   );
 });
@@ -176,7 +183,11 @@ router.post("/:id/transition", (req: Request, res: Response) => {
     .get(req.params.id);
   success(
     res,
-    { ...(row as any), enrolled_count: getEnrolledCount((row as any).id) },
+    {
+      ...(row as any),
+      enrolled_count: getEnrolledCount((row as any).id),
+      review_stats: getBatchReviewStats((row as any).id),
+    },
     "状态更新成功",
   );
 });

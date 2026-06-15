@@ -1,13 +1,16 @@
 import { Router, Request, Response } from "express";
 import db from "../db";
 import { success, fail, parseGrades } from "../utils";
+import { getCourseReputation } from "./reviews";
 
 const router = Router();
 
 function formatCourse(row: any) {
+  const reputation = getCourseReputation(row.id);
   return {
     ...row,
     target_grades: parseGrades(row.target_grades),
+    reputation,
   };
 }
 

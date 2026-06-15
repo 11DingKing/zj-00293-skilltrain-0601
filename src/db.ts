@@ -68,9 +68,30 @@ export function initDb(): void {
       FOREIGN KEY (enrollment_id) REFERENCES enrollments(id)
     );
 
+    CREATE TABLE IF NOT EXISTS course_reviews (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      enrollment_id INTEGER NOT NULL UNIQUE,
+      batch_id INTEGER NOT NULL,
+      course_id INTEGER NOT NULL,
+      student_id TEXT NOT NULL,
+      student_name TEXT NOT NULL,
+      teaching_quality INTEGER NOT NULL CHECK(teaching_quality BETWEEN 1 AND 5),
+      content_practicality INTEGER NOT NULL CHECK(content_practicality BETWEEN 1 AND 5),
+      gain_level INTEGER NOT NULL CHECK(gain_level BETWEEN 1 AND 5),
+      overall_score REAL NOT NULL,
+      comment TEXT DEFAULT '',
+      created_at TEXT DEFAULT (datetime('now', 'localtime')),
+      FOREIGN KEY (enrollment_id) REFERENCES enrollments(id),
+      FOREIGN KEY (batch_id) REFERENCES course_batches(id),
+      FOREIGN KEY (course_id) REFERENCES courses(id)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_courses_direction ON courses(direction_id);
     CREATE INDEX IF NOT EXISTS idx_batches_course ON course_batches(course_id);
     CREATE INDEX IF NOT EXISTS idx_enrollments_batch ON enrollments(batch_id);
+    CREATE INDEX IF NOT EXISTS idx_reviews_batch ON course_reviews(batch_id);
+    CREATE INDEX IF NOT EXISTS idx_reviews_course ON course_reviews(course_id);
+    CREATE INDEX IF NOT EXISTS idx_reviews_student ON course_reviews(student_id);
   `);
 }
 
