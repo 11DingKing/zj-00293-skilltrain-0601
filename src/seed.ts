@@ -1,8 +1,6 @@
 import db, { initDb } from "./db";
 
-initDb();
-
-function seed(): void {
+export function seed(): void {
   console.log("🌱 开始初始化示例数据...\n");
 
   const insertDir = db.prepare(
@@ -316,10 +314,13 @@ function seed(): void {
   console.log(`   新增报名: ${totalEnrollments} 条`);
 }
 
-try {
-  seed();
-  process.exit(0);
-} catch (e) {
-  console.error("❌ 初始化失败:", e);
-  process.exit(1);
+if (require.main === module) {
+  initDb();
+  try {
+    seed();
+    process.exit(0);
+  } catch (e) {
+    console.error("❌ 初始化失败:", e);
+    process.exit(1);
+  }
 }

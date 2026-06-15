@@ -1,5 +1,6 @@
 import express from "express";
 import { initDb } from "./db";
+import { seed } from "./seed";
 import directionsRouter from "./routes/directions";
 import coursesRouter from "./routes/courses";
 import batchesRouter from "./routes/batches";
@@ -8,6 +9,7 @@ import completionsRouter from "./routes/completions";
 import statsRouter from "./routes/stats";
 
 initDb();
+seed();
 
 const app = express();
 const PORT = process.env.PORT || 3000;

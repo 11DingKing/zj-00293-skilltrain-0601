@@ -114,8 +114,8 @@ router.get("/batches", (req: Request, res: Response) => {
           ? +(r.enrolled_count / r.enrollment_limit).toFixed(4)
           : 0,
       actual_attendance_rate:
-        r.enrollment_limit > 0 && r.actual_attendance !== null
-          ? +(r.actual_attendance / r.enrollment_limit).toFixed(4)
+        r.enrolled_count > 0 && r.actual_attendance !== null
+          ? +(r.actual_attendance / r.enrolled_count).toFixed(4)
           : null,
     }));
 
