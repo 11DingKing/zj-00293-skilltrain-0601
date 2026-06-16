@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import db from "../db";
 import { success, fail } from "../utils";
-import { autoUpdateFullStatus } from "./batches";
+import { autoUpdateFullStatus, getEffectiveLimit } from "./batches";
 
 const router = Router();
 
@@ -40,7 +40,7 @@ router.post("/", (req: Request, res: Response) => {
     .prepare("SELECT * FROM course_batches WHERE id = ?")
     .get(batch_id) as any;
   if (!batch) return fail(res, "批次不存在");
-  if (batch.status !== "enrolling" && batch.status !== "preparing") {
+  if (batch.status !== "enrolling") {
     return fail(res, `当前批次状态为 ${batch.status}，无法报名`);
   }
 
@@ -49,13 +49,15 @@ router.post("/", (req: Request, res: Response) => {
     .get(batch_id, student_id);
   if (existing) return fail(res, "该学生已在此批次报名");
 
+  const effectiveLimit = getEffectiveLimit(batch_id);
+
   const countRow = db
     .prepare(
       "SELECT COUNT(*) as cnt FROM enrollments WHERE batch_id = ? AND status = 'enrolled'",
     )
     .get(batch_id) as any;
 
-  if (countRow.cnt >= batch.enrollment_limit) {
+  if (countRow.cnt >= effectiveLimit) {
     return fail(res, "该批次已报满");
   }
 

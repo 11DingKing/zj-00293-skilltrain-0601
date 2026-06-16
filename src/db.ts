@@ -29,6 +29,7 @@ export function initDb(): void {
       direction_id INTEGER NOT NULL,
       target_grades TEXT NOT NULL,
       delivery_mode TEXT NOT NULL CHECK(delivery_mode IN ('online', 'offline')),
+      enrollment_limit INTEGER DEFAULT NULL,
       description TEXT DEFAULT '',
       created_at TEXT DEFAULT (datetime('now', 'localtime')),
       FOREIGN KEY (direction_id) REFERENCES ability_directions(id)
@@ -93,6 +94,13 @@ export function initDb(): void {
     CREATE INDEX IF NOT EXISTS idx_reviews_course ON course_reviews(course_id);
     CREATE INDEX IF NOT EXISTS idx_reviews_student ON course_reviews(student_id);
   `);
+
+  const colCheck = db.prepare("PRAGMA table_info(courses)").all() as any[];
+  if (!colCheck.some((c) => c.name === "enrollment_limit")) {
+    db.exec(
+      "ALTER TABLE courses ADD COLUMN enrollment_limit INTEGER DEFAULT NULL",
+    );
+  }
 }
 
 export default db;

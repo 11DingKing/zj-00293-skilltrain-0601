@@ -29,7 +29,7 @@ export function seed(): void {
   });
 
   const insertCourse = db.prepare(
-    "INSERT OR IGNORE INTO courses (name, direction_id, target_grades, delivery_mode, description) VALUES (?, ?, ?, ?, ?)",
+    "INSERT OR IGNORE INTO courses (name, direction_id, target_grades, delivery_mode, enrollment_limit, description) VALUES (?, ?, ?, ?, ?, ?)",
   );
   const courses = [
     [
@@ -37,6 +37,7 @@ export function seed(): void {
       dirIds[0],
       JSON.stringify(["大二", "大三", "大四"]),
       "online",
+      60,
       "从零掌握Python数据分析全流程",
     ],
     [
@@ -44,6 +45,7 @@ export function seed(): void {
       dirIds[0],
       JSON.stringify(["大三", "大四"]),
       "online",
+      40,
       "监督学习、无监督学习及项目实战",
     ],
     [
@@ -51,6 +53,7 @@ export function seed(): void {
       dirIds[1],
       JSON.stringify(["大一", "大二", "大三"]),
       "offline",
+      45,
       "亚马逊、速卖通平台运营实操",
     ],
     [
@@ -58,6 +61,7 @@ export function seed(): void {
       dirIds[1],
       JSON.stringify(["大二", "大三"]),
       "online",
+      80,
       "直播带货、短视频制作与投放",
     ],
     [
@@ -65,6 +69,7 @@ export function seed(): void {
       dirIds[2],
       JSON.stringify(["大二", "大三", "大四"]),
       "offline",
+      30,
       "ABB、FANUC机器人编程实训",
     ],
     [
@@ -72,12 +77,13 @@ export function seed(): void {
       dirIds[3],
       JSON.stringify(["大一", "大二", "大三"]),
       "online",
+      55,
       "用户界面设计与用户体验设计全流程",
     ],
   ];
   const courseIds: number[] = [];
-  courses.forEach(([name, dirId, grades, mode, desc]) => {
-    const info = insertCourse.run(name, dirId, grades, mode, desc);
+  courses.forEach(([name, dirId, grades, mode, limit, desc]) => {
+    const info = insertCourse.run(name, dirId, grades, mode, limit, desc);
     if (info.changes > 0) {
       courseIds.push(Number(info.lastInsertRowid));
       console.log(`  ✓ 新增课程: ${name}`);

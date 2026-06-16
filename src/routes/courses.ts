@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import db from "../db";
 import { success, fail, parseGrades } from "../utils";
 import { getCourseReputation } from "./reviews";
+import { autoUpdateAllBatchesOfCourse } from "./batches";
 
 const router = Router();
 
@@ -43,13 +44,26 @@ router.get("/:id", (req: Request, res: Response) => {
 });
 
 router.post("/", (req: Request, res: Response) => {
-  const { name, direction_id, target_grades, delivery_mode, description } =
-    req.body;
+  const {
+    name,
+    direction_id,
+    target_grades,
+    delivery_mode,
+    enrollment_limit,
+    description,
+  } = req.body;
   if (!name || !direction_id || !target_grades || !delivery_mode) {
     return fail(res, "缺少必要参数");
   }
   if (!Array.isArray(target_grades)) {
     return fail(res, "target_grades 必须是数组");
+  }
+  if (
+    enrollment_limit !== undefined &&
+    enrollment_limit !== null &&
+    (!Number.isInteger(enrollment_limit) || enrollment_limit < 1)
+  ) {
+    return fail(res, "enrollment_limit 必须是正整数或 null");
   }
   const direction = db
     .prepare("SELECT id FROM ability_directions WHERE id = ?")
@@ -59,9 +73,16 @@ router.post("/", (req: Request, res: Response) => {
   const gradesStr = JSON.stringify(target_grades);
   const info = db
     .prepare(
-      "INSERT INTO courses (name, direction_id, target_grades, delivery_mode, description) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO courses (name, direction_id, target_grades, delivery_mode, enrollment_limit, description) VALUES (?, ?, ?, ?, ?, ?)",
     )
-    .run(name, direction_id, gradesStr, delivery_mode, description || "");
+    .run(
+      name,
+      direction_id,
+      gradesStr,
+      delivery_mode,
+      enrollment_limit ?? null,
+      description || "",
+    );
   const row = db
     .prepare("SELECT * FROM courses WHERE id = ?")
     .get(info.lastInsertRowid);
@@ -74,8 +95,14 @@ router.put("/:id", (req: Request, res: Response) => {
     .get(req.params.id) as any;
   if (!existing) return fail(res, "课程不存在", 404, 404);
 
-  const { name, direction_id, target_grades, delivery_mode, description } =
-    req.body;
+  const {
+    name,
+    direction_id,
+    target_grades,
+    delivery_mode,
+    enrollment_limit,
+    description,
+  } = req.body;
 
   if (direction_id) {
     const direction = db
@@ -86,21 +113,37 @@ router.put("/:id", (req: Request, res: Response) => {
   if (target_grades && !Array.isArray(target_grades)) {
     return fail(res, "target_grades 必须是数组");
   }
+  if (
+    enrollment_limit !== undefined &&
+    enrollment_limit !== null &&
+    (!Number.isInteger(enrollment_limit) || enrollment_limit < 1)
+  ) {
+    return fail(res, "enrollment_limit 必须是正整数或 null");
+  }
 
   const gradesStr = target_grades
     ? JSON.stringify(target_grades)
     : existing.target_grades;
 
+  const resolvedLimit =
+    enrollment_limit !== undefined
+      ? enrollment_limit
+      : existing.enrollment_limit;
+
   db.prepare(
-    "UPDATE courses SET name = ?, direction_id = ?, target_grades = ?, delivery_mode = ?, description = ? WHERE id = ?",
+    "UPDATE courses SET name = ?, direction_id = ?, target_grades = ?, delivery_mode = ?, enrollment_limit = ?, description = ? WHERE id = ?",
   ).run(
     name ?? existing.name,
     direction_id ?? existing.direction_id,
     gradesStr,
     delivery_mode ?? existing.delivery_mode,
+    resolvedLimit,
     description ?? existing.description,
     req.params.id,
   );
+
+  autoUpdateAllBatchesOfCourse(Number(req.params.id));
+
   const row = db
     .prepare("SELECT * FROM courses WHERE id = ?")
     .get(req.params.id);

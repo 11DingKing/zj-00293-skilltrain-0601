@@ -90,6 +90,8 @@ router.get("/batches", (req: Request, res: Response) => {
       b.end_date,
       b.instructor,
       b.enrollment_limit,
+      c.enrollment_limit as course_enrollment_limit,
+      MIN(b.enrollment_limit, COALESCE(c.enrollment_limit, b.enrollment_limit)) as effective_enrollment_limit,
       b.actual_attendance,
       b.status,
       COUNT(e.id) as enrolled_count,
@@ -130,12 +132,14 @@ router.get("/batches", (req: Request, res: Response) => {
       end_date: r.end_date,
       instructor: r.instructor,
       enrollment_limit: r.enrollment_limit,
+      course_enrollment_limit: r.course_enrollment_limit,
+      effective_enrollment_limit: r.effective_enrollment_limit,
       actual_attendance: r.actual_attendance,
       status: r.status,
       enrolled_count: r.enrolled_count,
       attendance_rate:
-        r.enrollment_limit > 0
-          ? +(r.enrolled_count / r.enrollment_limit).toFixed(4)
+        r.effective_enrollment_limit > 0
+          ? +(r.enrolled_count / r.effective_enrollment_limit).toFixed(4)
           : 0,
       actual_attendance_rate:
         r.enrolled_count > 0 && r.actual_attendance !== null

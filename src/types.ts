@@ -24,6 +24,7 @@ export interface Course {
   direction_id: number;
   target_grades: string;
   delivery_mode: DeliveryMode;
+  enrollment_limit: number | null;
   description: string;
   created_at: string;
 }

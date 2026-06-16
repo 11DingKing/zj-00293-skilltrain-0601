@@ -23,20 +23,44 @@ function getEnrolledCount(batchId: number): number {
   return row.cnt;
 }
 
+function getEffectiveLimit(batchId: number): number {
+  const batch = db
+    .prepare("SELECT * FROM course_batches WHERE id = ?")
+    .get(batchId) as any;
+  if (!batch) return 0;
+  const course = db
+    .prepare("SELECT * FROM courses WHERE id = ?")
+    .get(batch.course_id) as any;
+  if (course && course.enrollment_limit !== null) {
+    return Math.min(batch.enrollment_limit, course.enrollment_limit);
+  }
+  return batch.enrollment_limit;
+}
+
 function autoUpdateFullStatus(batchId: number): void {
   const batch = db
     .prepare("SELECT * FROM course_batches WHERE id = ?")
     .get(batchId) as any;
   if (!batch) return;
   const enrolled = getEnrolledCount(batchId);
-  if (batch.status === "enrolling" && enrolled >= batch.enrollment_limit) {
+  const effectiveLimit = getEffectiveLimit(batchId);
+  if (batch.status === "enrolling" && enrolled >= effectiveLimit) {
     db.prepare("UPDATE course_batches SET status = 'full' WHERE id = ?").run(
       batchId,
     );
-  } else if (batch.status === "full" && enrolled < batch.enrollment_limit) {
+  } else if (batch.status === "full" && enrolled < effectiveLimit) {
     db.prepare(
       "UPDATE course_batches SET status = 'enrolling' WHERE id = ?",
     ).run(batchId);
+  }
+}
+
+function autoUpdateAllBatchesOfCourse(courseId: number): void {
+  const batches = db
+    .prepare("SELECT id FROM course_batches WHERE course_id = ?")
+    .all(courseId) as any[];
+  for (const b of batches) {
+    autoUpdateFullStatus(b.id);
   }
 }
 
@@ -178,6 +202,7 @@ router.post("/:id/transition", (req: Request, res: Response) => {
     target_status,
     req.params.id,
   );
+  autoUpdateFullStatus(Number(req.params.id));
   const row = db
     .prepare("SELECT * FROM course_batches WHERE id = ?")
     .get(req.params.id);
@@ -200,4 +225,10 @@ router.delete("/:id", (req: Request, res: Response) => {
   success(res, null, "删除成功");
 });
 
-export { router as default, getEnrolledCount, autoUpdateFullStatus };
+export {
+  router as default,
+  getEnrolledCount,
+  getEffectiveLimit,
+  autoUpdateFullStatus,
+  autoUpdateAllBatchesOfCourse,
+};
